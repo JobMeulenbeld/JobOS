@@ -24,4 +24,4 @@ JobOS is currently in early development.
 
 ## License
 
-JobOS is licensed under the GNU General Public License v2.0 only (GPL-2.0-only).
+Original JobOS software is licensed under GPL-2.0-only. Third-party components retain their respective licenses.
