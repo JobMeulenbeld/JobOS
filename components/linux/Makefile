@@ -22,7 +22,8 @@ KBUILD = $(MAKE) -C $(SOURCE_DIR) O=$(BUILD_DIR) ARCH=$(ARCH)
 .PHONY: all fetch configure menuconfig savedefconfig
 
 all: configure
-	$(KBUILD) bzImage usr/gen_init_cpio
+	$(KBUILD) bzImage
+	test -x $(BUILD_DIR)/usr/gen_init_cpio
 
 fetch:
 	$(PYTHON) $(PROJECT_ROOT)/scripts/fetch.py $(DEPENDENCY)
