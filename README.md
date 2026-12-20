@@ -25,3 +25,14 @@ JobOS is currently in early development.
 ## License
 
 Original JobOS software is licensed under GPL-2.0-only. Third-party components retain their respective licenses.
+
+## Building JobOS
+
+JobOS can be built from source and booted using QEMU.
+
+```bash
+make -j"$(nproc)"
+make run
+```
+
+For host dependencies, development environment setup, kernel configuration, and available build targets, see the [build documentation](docs/build.md).
