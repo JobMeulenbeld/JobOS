@@ -26,9 +26,13 @@ all: kernel initramfs
 
 fetch:
 	$(MAKE) -C components/linux fetch
+	$(MAKE) -C components/bash fetch
 
 kernel:
 	$(MAKE) -C components/linux
+
+bash:
+	$(MAKE) -C components/bash
 
 configure:
 	$(MAKE) -C components/linux configure
@@ -42,7 +46,7 @@ savedefconfig:
 init:
 	$(MAKE) -C components/init
 
-initramfs: kernel init
+initramfs: kernel init bash
 	$(MAKE) -C components/initramfs
 
 run: all
@@ -72,6 +76,7 @@ help:
 	@echo "  savedefconfig  Save the kernel configuration"
 	@echo "  init           Build JobOS Init"
 	@echo "  initramfs      Build the initial root filesystem"
+	@echo "  bash           Build GNU Bash"
 	@echo "  run            Build and boot JobOS in QEMU"
 	@echo "  clean          Remove generated build artifacts"
 	@echo "  help           Display this help message"

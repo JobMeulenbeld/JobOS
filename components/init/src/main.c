@@ -8,6 +8,9 @@
 #include <sys/mount.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
 
 static int mount_filesystem(const char *source, const char *target, const char *filesystem, unsigned long flags)
@@ -28,20 +31,105 @@ static int mount_filesystem(const char *source, const char *target, const char *
     return 0;
 }
 
-static void reap_children(void)
+static void run_shell(void)
+{
+    if (setsid() == -1) {
+        perror("[init] setsid");
+        _exit(EXIT_FAILURE);
+    }
+
+    int tty = open("/dev/ttyS0", O_RDWR);
+
+    if (tty == -1) {
+        perror("[init] open terminal");
+        _exit(EXIT_FAILURE);
+    }
+
+    if (ioctl(tty, TIOCSCTTY, 0) == -1) {
+        perror("[init] acquire controlling terminal");
+        _exit(EXIT_FAILURE);
+    }
+
+    if (dup2(tty, STDIN_FILENO) == -1 ||
+        dup2(tty, STDOUT_FILENO) == -1 ||
+        dup2(tty, STDERR_FILENO) == -1) {
+        perror("[init] redirect terminal");
+        _exit(EXIT_FAILURE);
+    }
+
+    if (tty > STDERR_FILENO) {
+        close(tty);
+    }
+
+    char *const args[] = {
+        "/bin/bash",
+        "--noprofile",
+        "--norc",
+        "-i",
+        NULL
+    };
+
+    char *const env[] = {
+        "PATH=/bin:/usr/bin:/sbin:/usr/sbin",
+        "HOME=/",
+        "TERM=vt100",
+        "USER=root",
+        "LOGNAME=root",
+        "SHELL=/bin/bash",
+        "PS1=JobOS:\\w# ",
+        NULL
+    };
+
+    execve(args[0], args, env);
+
+    perror("[init] execve");
+    _exit(EXIT_FAILURE);
+}
+
+static void supervise_shell(void)
 {
     for (;;) {
-        pid_t pid = waitpid(-1, NULL, WNOHANG);
+        printf("[init] Starting shell...\n");
 
-        if (pid > 0) {
+        pid_t shell = fork();
+
+        if (shell == -1) {
+            perror("[init] fork");
+            sleep(1);
             continue;
         }
 
-        if (pid == -1 && errno == EINTR) {
-            continue;
+        if (shell == 0) {
+            run_shell();
         }
 
-        break;
+        for (;;) {
+            int status;
+            pid_t child = waitpid(-1, &status, 0);
+
+            if (child == -1) {
+                if (errno == EINTR) {
+                    continue;
+                }
+
+                perror("[init] waitpid");
+                break;
+            }
+
+            if (child == shell) {
+                if (WIFEXITED(status)) {
+                    printf("[init] Shell exited with status %d.\n",
+                           WEXITSTATUS(status));
+                } else if (WIFSIGNALED(status)) {
+                    printf("[init] Shell terminated by signal %d.\n",
+                           WTERMSIG(status));
+                }
+
+                break;
+            }
+        }
+
+        sleep(1);
     }
 }
 
@@ -101,10 +189,7 @@ int main(void)
         );
     }
 
-    printf("[init] Entering idle loop.\n");
+    supervise_shell();
 
-    for (;;) {
-        reap_children();
-        sleep(1);
-    }
+    return EXIT_SUCCESS;
 }

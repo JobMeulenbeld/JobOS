@@ -6,6 +6,8 @@ PROJECT_ROOT := $(abspath ../..)
 BUILD_DIR := $(PROJECT_ROOT)/build/initramfs
 GEN_INIT_CPIO := $(PROJECT_ROOT)/build/linux/usr/gen_init_cpio
 
+BASH := $(PROJECT_ROOT)/build/bash/bash
+
 MANIFEST := $(CURDIR)/manifest
 INIT := $(PROJECT_ROOT)/build/init/init
 
@@ -20,7 +22,7 @@ SOURCE_DATE_EPOCH ?= 0
 
 all: $(TARGET)
 
-$(ARCHIVE): $(MANIFEST) $(INIT) $(GEN_INIT_CPIO) Makefile
+$(ARCHIVE): $(MANIFEST) $(INIT) $(BASH) $(GEN_INIT_CPIO) Makefile
 	mkdir -p $(BUILD_DIR)
 	cd $(PROJECT_ROOT) && \
 		$(GEN_INIT_CPIO) -t $(SOURCE_DATE_EPOCH) \
